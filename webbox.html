@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Webbox - Community Games</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.263.0/lucide.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #030712; color: #f3f4f6; }
+        .glass { background: rgba(17, 24, 39, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .game-card:hover { transform: translateY(-4px); border-color: #6366f1; }
+        .status-tag { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+        .liked { background-color: #ec4899 !important; color: white !important; border-color: #ec4899 !important; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+    <div id="toast" class="fixed bottom-5 right-5 z-[200] transform translate-y-20 opacity-0 transition-all duration-300 bg-indigo-600 text-white px-6 py-3 rounded-2xl shadow-2xl font-bold"></div>
+
+    <nav class="sticky top-0 z-50 glass border-b border-gray-800">
+        <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2 cursor-pointer" onclick="showView('lobby')">
+                <div class="bg-indigo-600 p-2 rounded-xl shadow-lg shadow-indigo-500/30">
+                    <i data-lucide="box" class="text-white"></i>
+                </div>
+                <span class="text-2xl font-black italic tracking-tighter">WEBBOX</span>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <button onclick="prepareUpload()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-full font-bold flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-indigo-600/20">
+                    <i data-lucide="plus-circle" size="18"></i>
+                    <span class="hidden sm:inline">Upload Game</span>
+                </button>
+                <div id="user-badge" class="bg-gray-800 px-3 py-1.5 rounded-full border border-gray-700 text-[10px] font-mono text-gray-400">ID: ...</div>
+            </div>
+        </div>
+    </nav>
+
+    <div id="view-lobby" class="view max-w-7xl mx-auto px-4 py-8">
+        <div class="flex items-center justify-between mb-8">
+            <div>
+                <h1 class="text-3xl font-extrabold">Games</h1>
+                <p class="text-gray-500 text-sm">Temukan game seru buatan komunitas.</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-bold text-gray-400 bg-gray-900/50 px-3 py-2 rounded-full border border-gray-800">
+                <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                <span id="total-players-online">0</span> Online
+            </div>
+        </div>
+
+        <div id="games-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div class="col-span-full py-20 text-center text-gray-600">Sedang memuat list game...</div>
+        </div>
+    </div>
+
+    <div id="view-upload" class="view hidden max-w-3xl mx-auto px-4 py-10">
+        <div class="glass rounded-3xl p-8 border border-gray-800 shadow-2xl">
+            <button onclick="showView('lobby')" class="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors">
+                <i data-lucide="arrow-left" size="18"></i> Kembali
+            </button>
+            <h2 id="form-title" class="text-3xl font-bold mb-6">Create Experience</h2>
+            
+            <form id="game-form" class="space-y-6">
+                <input type="hidden" id="edit-id">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold text-gray-500 uppercase">Judul Game</label>
+                        <input type="text" id="game-title" required class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 focus:border-indigo-500 focus:outline-none transition-all" placeholder="Nama game kamu">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold text-gray-500 uppercase">Thumbnail URL</label>
+                        <input type="text" id="game-thumb" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 focus:border-indigo-500 focus:outline-none transition-all" placeholder="Link gambar (.png/.jpg)">
+                    </div>
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-gray-500 uppercase">Deskripsi Singkat</label>
+                    <textarea id="game-desc" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 focus:border-indigo-500 focus:outline-none h-20" placeholder="Apa yang unik dari game ini?"></textarea>
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-gray-500 uppercase flex justify-between">
+                        <span>Source Code (HTML)</span>
+                        <span class="text-indigo-500">HTML + CSS + JS</span>
+                    </label>
+                    <textarea id="game-code" required class="w-full bg-black border border-gray-700 rounded-xl px-4 py-3 focus:border-indigo-500 focus:outline-none h-64 font-mono text-xs text-green-500 leading-relaxed" placeholder="<html>...</html>"></textarea>
+                </div>
+                <div class="flex gap-3">
+                    <button type="submit" id="btn-submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-4 rounded-xl font-bold text-lg transition-all shadow-xl shadow-indigo-600/30">Publish Game</button>
+                    <button type="button" id="btn-delete" class="hidden bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white px-6 rounded-xl font-bold transition-all border border-red-600/20">Hapus</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="view-play" class="view hidden fixed inset-0 z-[100] bg-black flex flex-col">
+        <div class="h-14 glass border-b border-white/5 flex items-center justify-between px-4">
+            <div class="flex items-center gap-3">
+                <button onclick="closeGame()" class="p-2 hover:bg-gray-800 rounded-lg text-gray-400 transition-colors">
+                    <i data-lucide="chevron-left"></i>
+                </button>
+                <div class="overflow-hidden">
+                    <h3 id="playing-title" class="font-bold text-sm truncate">...</h3>
+                    <p id="playing-info" class="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Memuat...</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <button id="play-like-btn" class="flex items-center gap-2 bg-pink-600/10 text-pink-500 transition-all px-4 py-2 rounded-full border border-pink-600/20 text-xs font-black">
+                    <i data-lucide="heart" size="14" id="heart-icon"></i>
+                    <span id="play-like-count">0</span>
+                </button>
+                <button onclick="toggleFullscreen()" class="p-2 text-gray-500 hover:text-white transition-colors">
+                    <i data-lucide="maximize" size="18"></i>
+                </button>
+            </div>
+        </div>
+        <div class="flex-1 bg-white relative" id="iframe-parent"></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, increment, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'webbox-v4';
+        
+        const ADMIN_ID = ""; 
+
+        let user = null;
+        let currentActiveGameId = null;
+        let gamesCache = {};
+
+        // Helper untuk cek apakah game sudah pernah di-like user ini
+        function hasLiked(gameId) {
+            const likedGames = JSON.parse(localStorage.getItem('webbox_likes') || '[]');
+            return likedGames.includes(gameId);
+        }
+
+        function setLiked(gameId) {
+            const likedGames = JSON.parse(localStorage.getItem('webbox_likes') || '[]');
+            if (!likedGames.includes(gameId)) {
+                likedGames.push(gameId);
+                localStorage.setItem('webbox_likes', JSON.stringify(likedGames));
+            }
+        }
+
+        async function initAuth() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        onAuthStateChanged(auth, (u) => {
+            if (u) {
+                user = u;
+                document.getElementById('user-badge').innerText = `ID: ${user.uid.substring(0, 8)}`;
+                loadGames();
+            }
+        });
+
+        function formatDate(ts) {
+            if (!ts) return '-';
+            const d = new Date(ts);
+            return `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+        }
+
+        function loadGames() {
+            const q = collection(db, 'artifacts', appId, 'public', 'data', 'games');
+            onSnapshot(q, (snapshot) => {
+                const grid = document.getElementById('games-grid');
+                grid.innerHTML = '';
+                let totalOnline = 0;
+
+                snapshot.forEach((docSnap) => {
+                    const game = docSnap.data();
+                    const id = docSnap.id;
+                    gamesCache[id] = game;
+                    totalOnline += (game.playingNow || 0);
+
+                    const isOwner = game.creatorId === user.uid || user.uid === ADMIN_ID;
+                    const isGameLiked = hasLiked(id);
+                    
+                    const card = document.createElement('div');
+                    card.className = "game-card glass rounded-2xl overflow-hidden border border-gray-800 transition-all duration-300 flex flex-col";
+                    card.innerHTML = `
+                        <div class="aspect-video bg-gray-900 relative group cursor-pointer overflow-hidden">
+                            ${game.thumbnail ? `<img src="${game.thumbnail}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">` : '<div class="w-full h-full flex items-center justify-center opacity-20"><i data-lucide="image" size="32"></i></div>'}
+                            <div onclick="playGame('${id}')" class="absolute inset-0 bg-indigo-600/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all">
+                                <i data-lucide="play" fill="white" class="text-white"></i>
+                            </div>
+                            <div class="absolute top-2 left-2 flex flex-col gap-1">
+                                ${game.playingNow > 0 ? `<div class="bg-green-500 text-[9px] font-black px-2 py-0.5 rounded text-white shadow-lg animate-pulse">${game.playingNow} PLAYING</div>` : ''}
+                            </div>
+                            ${isOwner ? `<button onclick="prepareEdit('${id}')" class="absolute top-2 right-2 p-2 bg-black/60 hover:bg-white hover:text-black rounded-lg backdrop-blur shadow-xl transition-all"><i data-lucide="settings" size="14"></i></button>` : ''}
+                        </div>
+                        <div class="p-4 flex-1 flex flex-col" onclick="playGame('${id}')">
+                            <h3 class="font-bold text-white mb-1 truncate">${game.title}</h3>
+                            <p class="text-[10px] text-gray-500 font-bold uppercase tracking-tighter mb-4">by ${game.creatorId.substring(0,6)}</p>
+                            
+                            <div class="mt-auto pt-3 border-t border-gray-800/50 flex flex-wrap gap-x-3 gap-y-1">
+                                <div class="flex items-center gap-1">
+                                    <span class="status-tag text-gray-600">Upload</span>
+                                    <span class="text-[10px] font-mono text-gray-400">${formatDate(game.createdAt)}</span>
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <span class="status-tag text-gray-600">×</span>
+                                    <span class="text-[10px] font-mono text-gray-400">${formatDate(game.updatedAt || game.createdAt)}</span>
+                                </div>
+                                <div class="flex items-center gap-1 ml-auto">
+                                    <span class="status-tag ${isGameLiked ? 'text-pink-400' : 'text-gray-600'}">♥️</span>
+                                    <span class="text-[10px] font-black ${isGameLiked ? 'text-pink-400' : 'text-gray-400'}">${game.likes || 0}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+                document.getElementById('total-players-online').innerText = totalOnline;
+                lucide.createIcons();
+            });
+        }
+
+        window.playGame = async (id) => {
+            const game = gamesCache[id];
+            if (!game) return;
+            currentActiveGameId = id;
+
+            const gameRef = doc(db, 'artifacts', appId, 'public', 'data', 'games', id);
+            await updateDoc(gameRef, { playingNow: increment(1) });
+
+            document.getElementById('playing-title').innerText = game.title;
+            document.getElementById('playing-info').innerText = `Oleh ${game.creatorId.substring(0,8)} • ${game.playingNow + 1} SANGAT AKTIF`;
+            document.getElementById('play-like-count').innerText = game.likes || 0;
+
+            const likeBtn = document.getElementById('play-like-btn');
+            const heartIcon = document.getElementById('heart-icon');
+            if (hasLiked(id)) {
+                likeBtn.classList.add('liked');
+                heartIcon.setAttribute('fill', 'currentColor');
+            } else {
+                likeBtn.classList.remove('liked');
+                heartIcon.setAttribute('fill', 'none');
+            }
+
+            const iframe = document.createElement('iframe');
+            iframe.className = "w-full h-full border-none";
+            iframe.srcdoc = game.htmlCode;
+            iframe.sandbox = "allow-scripts allow-modals allow-pointer-lock allow-forms";
+            
+            document.getElementById('iframe-parent').innerHTML = '';
+            document.getElementById('iframe-parent').appendChild(iframe);
+            showView('play');
+        };
+
+        window.closeGame = async () => {
+            if (currentActiveGameId) {
+                const gameRef = doc(db, 'artifacts', appId, 'public', 'data', 'games', currentActiveGameId);
+                await updateDoc(gameRef, { playingNow: increment(-1) });
+            }
+            showView('lobby');
+        };
+
+        window.prepareUpload = () => {
+            document.getElementById('game-form').reset();
+            document.getElementById('edit-id').value = '';
+            document.getElementById('form-title').innerText = "Upload Game";
+            document.getElementById('btn-submit').innerText = "Publish Game";
+            document.getElementById('btn-delete').classList.add('hidden');
+            showView('upload');
+        };
+
+        window.prepareEdit = (id) => {
+            const game = gamesCache[id];
+            document.getElementById('edit-id').value = id;
+            document.getElementById('game-title').value = game.title;
+            document.getElementById('game-desc').value = game.description || '';
+            document.getElementById('game-thumb').value = game.thumbnail || '';
+            document.getElementById('game-code').value = game.htmlCode;
+            document.getElementById('form-title').innerText = "Update Game";
+            document.getElementById('btn-submit').innerText = "Simpan Update";
+            document.getElementById('btn-delete').classList.remove('hidden');
+            showView('upload');
+        };
+
+        document.getElementById('game-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-id').value;
+            const btn = document.getElementById('btn-submit');
+            btn.disabled = true;
+
+            const baseData = {
+                title: document.getElementById('game-title').value,
+                description: document.getElementById('game-desc').value,
+                thumbnail: document.getElementById('game-thumb').value,
+                htmlCode: document.getElementById('game-code').value,
+                updatedAt: Date.now()
+            };
+
+            try {
+                if (id) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'games', id), baseData);
+                    showToast("Update Berhasil! ×");
+                } else {
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'games'), {
+                        ...baseData,
+                        creatorId: user.uid,
+                        likes: 0,
+                        playingNow: 0,
+                        createdAt: Date.now()
+                    });
+                    showToast("Upload Berhasil! Check Lobby.");
+                }
+                showView('lobby');
+            } catch (err) { showToast("Gagal memproses."); }
+            finally { btn.disabled = false; }
+        };
+
+        document.getElementById('btn-delete').onclick = async () => {
+            const id = document.getElementById('edit-id').value;
+            if (!id || !confirm("Yakin hapus game ini selamanya?")) return;
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'games', id));
+                showToast("Game telah dihapus.");
+                showView('lobby');
+            } catch (err) { showToast("Error."); }
+        };
+
+        document.getElementById('play-like-btn').onclick = async () => {
+            if (!currentActiveGameId || hasLiked(currentActiveGameId)) return;
+            
+            const likeBtn = document.getElementById('play-like-btn');
+            const countEl = document.getElementById('play-like-count');
+            const heartIcon = document.getElementById('heart-icon');
+            
+            // UI Update instan
+            const newCount = parseInt(countEl.innerText) + 1;
+            countEl.innerText = newCount;
+            likeBtn.classList.add('liked');
+            heartIcon.setAttribute('fill', 'currentColor');
+            
+            // Simpan status di local storage
+            setLiked(currentActiveGameId);
+
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'games', currentActiveGameId), {
+                    likes: increment(1)
+                });
+                showToast("♥️ Terimakasih likenya!");
+            } catch (err) {
+                console.error("Gagal like:", err);
+            }
+        };
+
+        function showView(name) {
+            document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+            document.getElementById('view-' + name).classList.remove('hidden');
+            if (name !== 'play') document.getElementById('iframe-parent').innerHTML = '';
+            lucide.createIcons();
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-20', 'opacity-0'), 2500);
+        }
+
+        window.toggleFullscreen = () => {
+            const el = document.getElementById('iframe-parent');
+            if (document.fullscreenElement) document.exitFullscreen();
+            else el.requestFullscreen();
+        };
+
+        window.showView = showView;
+        initAuth();
+    </script>
+</body>
+</html>
